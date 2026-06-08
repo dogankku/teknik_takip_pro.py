@@ -42,7 +42,7 @@ SHEETS = {
 COLS = {
     "checklist":  ["Tarih", "Bolum", "Alt_Grup", "Soru", "Durum", "Aciklama", "Kontrol_Eden", "Puan", "Sablon_ID", "Lokasyon_ID"],
     "ariza":      ["ID", "Tarih", "Saat", "Bolum", "Lokasyon", "Lokasyon_ID", "Ariza_Tanimi", "Sorumlu", "Durum", "Kapanis_Tarihi", "Sure_Saat", "Malzeme_Maliyet", "Iscilik_Maliyet"],
-    "vardiya":    ["Tarih", "Vardiya", "Teslim_Eden", "Teslim_Alan", "Notlar"],
+    "vardiya":    ["Vardiya_ID", "Tarih", "Vardiya", "Teslim_Eden", "Teslim_Alan", "Notlar"],
     "personel":   ["Isim", "Gorev", "Telefon", "Email", "Adres", "Dogum_Tarihi", "Sertifikalar", "Aktif"],
     "ekipman":    ["Barkod_ID", "Ekipman_Adi", "Kategori", "Lokasyon", "Marka_Model", "Seri_No", "Satin_Alma", "Sonraki_Bakim", "Durum", "Notlar"],
     "kullanici":  ["Kullanici_Adi", "Sifre_Hash", "Ad_Soyad", "Rol", "Daire_ID", "Telefon", "Email", "Aktif", "Olusturma", "Ekstra_Modul", "Kapali_Modul"],
@@ -67,10 +67,10 @@ COLS = {
     "tekrar":     ["Tekrar_ID", "Baslik", "Aciklama", "Hedef_Tip", "Periyot_Gun", "Sonraki_Tarih", "Sorumlu", "Lokasyon_ID", "Sablon_ID", "Aktif", "Son_Olusturma"],
     # ── Yeni modüller (Yetki/Duyuru/Rezervasyon/Ziyaretçi) ──────────────────
     "yetki_rol":  ["Rol", "Modul_JSON"],
-    "duyuru":     ["Duyuru_ID", "Baslik", "Icerik", "Tip", "Hedef", "Aktif", "Olusturan", "Tarih", "Son_Tarih"],
+    "duyuru":     ["Duyuru_ID", "Baslik", "Icerik", "Tip", "Hedef_Grup", "Aktif", "Olusturan", "Tarih", "Son_Gecerlilik"],
     "rezervasyon":["Rezervasyon_ID", "Tarih", "Saat", "Alan", "Daire_ID", "Talep_Eden", "Katilimci", "Notlar", "Durum", "Olusturma"],
-    "ziyaretci":  ["Ziyaret_ID", "Daire_ID", "Ziyaretci_Adi", "Giris_Saati", "Cikis_Saati", "Amac", "Plaka", "Kaydeden", "Tarih"],
-    "kargo":      ["Kargo_ID", "Daire_ID", "Firma", "Takip_No", "Gelis_Tarihi", "Teslim_Tarihi", "Durum", "Notlar"],
+    "ziyaretci":  ["Ziyaretci_ID", "Tarih", "Giris_Saati", "Cikis_Saati", "Isim", "Tip", "Daire_ID", "Plaka", "Notlar", "Kaydeden"],
+    "kargo":      ["Kargo_ID", "Gelis_Tarihi", "Firma", "Alici_Daire", "Alici_Isim", "Takip_No", "Notlar", "Durum", "Teslim_Tarihi", "Teslim_Alan", "Kaydeden"],
 }
 
 ROLLER = ["Admin", "Yonetici", "Teknisyen", "Sakin"]

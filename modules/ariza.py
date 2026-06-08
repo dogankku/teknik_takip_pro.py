@@ -87,7 +87,17 @@ def _detail(secili_id: str, df: pd.DataFrame, pl: list[str]):
             if durum in ['Tamamlandı','İptal']: df.loc[mask,'Kapanis_Tarihi'] = str(date.today())
             save_data(df, 'ariza'); log_ekle('ariza', secili_id, (current_user() or {}).get('Ad_Soyad','Sistem'), 'Güncellendi', f'Durum: {durum}')
             st.success('Arıza güncellendi.'); st.rerun()
-    upload_widget('ariza', secili_id); render_photo_grid('ariza', secili_id); render_yorumlar('ariza', secili_id)
+    kullanici = (current_user() or {}).get('Ad_Soyad', 'Sistem')
+    if st.button('🗑️ Arızayı Sil', key=f'del_ariza_{secili_id}', type='secondary'):
+        df2 = df[df['ID'].astype(str) != secili_id]
+        save_data(df2, 'ariza')
+        log_ekle('ariza', secili_id, kullanici, 'Silindi', '')
+        st.warning('Arıza kaydı silindi.')
+        st.rerun()
+    st.divider()
+    upload_widget('ariza', secili_id, kullanici)
+    render_photo_grid('ariza', secili_id)
+    render_yorumlar('ariza', secili_id, kullanici)
 
 def _new(df: pd.DataFrame, pl: list[str], lok_opts: list[str], secilen_tarih: date):
     st.markdown('<div class="form-card">', unsafe_allow_html=True)

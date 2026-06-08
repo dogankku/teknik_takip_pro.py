@@ -116,6 +116,15 @@ def _tahakkuk():
              ("Tutar", "Tutar (₺)"), ("Son_Odeme", "Son Ödeme"), ("Aciklama", "Açıklama")],
             id_cols=["Tahakkuk_ID"],
         )
+        st.divider()
+        sec_th = st.selectbox("Tahakkuk sil", df_th["Tahakkuk_ID"].tolist(),
+                              format_func=lambda x: f"Daire {df_th[df_th['Tahakkuk_ID']==x]['Daire_ID'].values[0]} — {df_th[df_th['Tahakkuk_ID']==x]['Donem'].values[0]}" if x in df_th["Tahakkuk_ID"].values else x,
+                              key="th_sil_sec")
+        if st.button("🗑️ Tahakkuku Sil", key="th_sil_btn"):
+            df_th2 = df_th[df_th["Tahakkuk_ID"] != sec_th]
+            save_data(df_th2, "tahakkuk")
+            st.warning("Tahakkuk silindi.")
+            st.rerun()
 
 
 def _tahsilat():
@@ -149,6 +158,15 @@ def _tahsilat():
              ("Tutar", "Tutar (₺)"), ("Yontem", "Yöntem"), ("Aciklama", "Açıklama")],
             id_cols=["Odeme_ID"],
         )
+        st.divider()
+        sec_od = st.selectbox("Ödeme sil", df_od["Odeme_ID"].tolist(),
+                              format_func=lambda x: f"Daire {df_od[df_od['Odeme_ID']==x]['Daire_ID'].values[0]} — {df_od[df_od['Odeme_ID']==x]['Tarih'].values[0]}" if x in df_od["Odeme_ID"].values else x,
+                              key="od_sil_sec")
+        if st.button("🗑️ Ödemeyi Sil", key="od_sil_btn"):
+            df_od2 = df_od[df_od["Odeme_ID"] != sec_od]
+            save_data(df_od2, "odeme")
+            st.warning("Ödeme kaydı silindi.")
+            st.rerun()
 
 
 def _toplu_tahakkuk():

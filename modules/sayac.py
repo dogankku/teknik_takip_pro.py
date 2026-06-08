@@ -51,6 +51,15 @@ def _sayac_liste():
              ("Daire_ID", "Daire"), ("Birim_Fiyat", "Birim Fiyat"), ("Aktif", "Durum")],
             id_cols=["Sayac_ID"], bool_cols=["Aktif"],
         )
+        st.divider()
+        sec_sy = st.selectbox("Sayaç sil", df["Sayac_ID"].tolist(),
+                              format_func=lambda x: f"{df[df['Sayac_ID']==x]['Tip'].values[0]} — {df[df['Sayac_ID']==x]['Lokasyon'].values[0]}" if x in df["Sayac_ID"].values else x,
+                              key="sy_sil_sec")
+        if st.button("🗑️ Sayacı Sil", key="sy_sil_btn"):
+            df2 = df[df["Sayac_ID"] != sec_sy]
+            save_data(df2, "sayac")
+            st.warning("Sayaç silindi.")
+            st.rerun()
 
 
 def _okuma_gir(secilen_tarih: date):
@@ -99,6 +108,14 @@ def _okuma_gir(secilen_tarih: date):
              ("Tuketim", "Tüketim"), ("Tutar", "Tutar (₺)")],
             id_cols=["Okuma_ID"],
         )
+        sec_ok = st.selectbox("Okuma sil", onceki["Okuma_ID"].tolist(),
+                              format_func=lambda x: f"{onceki[onceki['Okuma_ID']==x]['Tarih'].values[0]} — {onceki[onceki['Okuma_ID']==x]['Endeks'].values[0]}" if x in onceki["Okuma_ID"].values else x,
+                              key=f"ok_sil_{sid}")
+        if st.button("🗑️ Okumayı Sil", key=f"ok_sil_btn_{sid}"):
+            df_o2 = df_o[df_o["Okuma_ID"] != sec_ok]
+            save_data(df_o2, "okuma")
+            st.warning("Okuma silindi.")
+            st.rerun()
 
 
 def _gider(secilen_tarih: date):
@@ -152,6 +169,16 @@ def _gider(secilen_tarih: date):
          ("Aciklama", "Açıklama")],
         id_cols=["Gider_ID"],
     )
+    if not gider_df.empty:
+        st.divider()
+        sec_gdr = st.selectbox("Gider sil", gider_df["Gider_ID"].tolist(),
+                               format_func=lambda x: f"{gider_df[gider_df['Gider_ID']==x]['Tarih'].values[0]} — {gider_df[gider_df['Gider_ID']==x]['Kategori'].values[0]}" if x in gider_df["Gider_ID"].values else x,
+                               key="gdr_sil_sec")
+        if st.button("🗑️ Gideri Sil", key="gdr_sil_btn"):
+            df2 = df[df["Gider_ID"] != sec_gdr]
+            save_data(df2.drop(columns=["_t","_d"], errors="ignore"), "gider")
+            st.warning("Gider silindi.")
+            st.rerun()
 
 
 def _tuketim_rapor():

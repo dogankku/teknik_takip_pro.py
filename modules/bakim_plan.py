@@ -24,6 +24,13 @@ def render(secilen_tarih: date):
         with c4: kpi_card('Aktif', int((df.get('Durum',pd.Series(dtype=str))=='Aktif').sum()) if not df.empty else 0, '✅')
         st.write('')
         data_table(df, [('Plan_ID','ID'),('Baslik','Başlık'),('Ekipman','Ekipman'),('Lokasyon','Lokasyon'),('Periyot_Gun','Periyot'),('Sorumlu','Sorumlu'),('Son_Yapilma','Son Yapılma'),('Sonraki_Tarih','Sonraki'),('Durum','Durum')], status_cols=['Durum'], avatar_cols=['Sorumlu'], id_cols=['Plan_ID'])
+        st.write('')
+        with st.expander('Seçili planı düzenle / sil', expanded=False):
+            ids = df['Plan_ID'].astype(str).tolist() if 'Plan_ID' in df.columns else []
+            sec = st.selectbox('Plan seç', ids, key='bakim_sec',
+                               format_func=lambda x: f"{df[df['Plan_ID'].astype(str)==x]['Baslik'].values[0]} ({x})" if x in df['Plan_ID'].astype(str).values else x)
+            if sec:
+                _detail(sec, df)
     elif mode.startswith('➕'):
         st.markdown('<div class="form-card">', unsafe_allow_html=True); card('Yeni Bakım Planı', 'Otomatik takvimlenebilir periyodik bakım oluşturun')
         ekipmanlar = df_e['Ekipman_Adi'].dropna().astype(str).tolist() if not df_e.empty and 'Ekipman_Adi' in df_e.columns else ['Genel Ekipman']
@@ -46,3 +53,44 @@ def render(secilen_tarih: date):
     else:
         if df.empty: st.info('Plan kaydı yok.'); return
         st.bar_chart(df['Durum'].value_counts() if 'Durum' in df.columns else pd.Series(dtype=int))
+
+
+def _detail(sec: str, df: pd.DataFrame):
+    row = df[df['Plan_ID'].astype(str) == sec].iloc[0]
+    with st.form(f'edit_bakim_{sec}'):
+        c1, c2 = st.columns(2)
+        baslik = c1.text_input('Başlık', value=str(row.get('Baslik', '')))
+        ekipman = c2.text_input('Ekipman', value=str(row.get('Ekipman', '')))
+        c3, c4, c5 = st.columns(3)
+        lok = c3.text_input('Lokasyon', value=str(row.get('Lokasyon', '')))
+        sor = c4.text_input('Sorumlu', value=str(row.get('Sorumlu', '')))
+        periyot_labels = list(BAKIM_PERIYOT.keys())
+        mevcut_pg = int(row.get('Periyot_Gun') or 30)
+        en_yakin = min(BAKIM_PERIYOT, key=lambda k: abs(BAKIM_PERIYOT[k] - mevcut_pg))
+        periyot_label = c5.selectbox('Periyot', periyot_labels, index=periyot_labels.index(en_yakin))
+        yasal_str = str(row.get('Yasal_Zorunlu', 'Hayır')).lower()
+        yasal = st.checkbox('Yasal zorunlu bakım', value=yasal_str in ['evet', 'true', '1'])
+        durumlar = ['Aktif', 'Pasif', 'Tamamlandı']
+        mevcut_dur = str(row.get('Durum', 'Aktif'))
+        durum = st.selectbox('Durum', durumlar, index=durumlar.index(mevcut_dur) if mevcut_dur in durumlar else 0)
+        notlar = st.text_area('Notlar', value=str(row.get('Notlar', '')))
+        col_s, col_d = st.columns(2)
+        if col_s.form_submit_button('💾 Güncelle', type='primary'):
+            pg = BAKIM_PERIYOT[periyot_label]
+            mask = df['Plan_ID'].astype(str) == sec
+            df.loc[mask, 'Baslik'] = baslik
+            df.loc[mask, 'Ekipman'] = ekipman
+            df.loc[mask, 'Lokasyon'] = lok
+            df.loc[mask, 'Sorumlu'] = sor
+            df.loc[mask, 'Periyot_Gun'] = pg
+            df.loc[mask, 'Yasal_Zorunlu'] = 'Evet' if yasal else 'Hayır'
+            df.loc[mask, 'Durum'] = durum
+            df.loc[mask, 'Notlar'] = notlar
+            save_data(df, 'bakim_plan')
+            st.success('Plan güncellendi.')
+            st.rerun()
+        if col_d.form_submit_button('🗑️ Sil'):
+            df2 = df[df['Plan_ID'].astype(str) != sec]
+            save_data(df2, 'bakim_plan')
+            st.warning('Bakım planı silindi.')
+            st.rerun()

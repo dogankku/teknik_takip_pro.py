@@ -39,6 +39,12 @@ def render(secilen_tarih: date):
         if q and not g.empty: g = g[g.astype(str).agg(' '.join, axis=1).str.lower().str.contains(q.lower(), na=False)]
         if {'Tarih','Saat'}.issubset(g.columns): g['Tarih_Saat'] = g['Tarih'].astype(str)+' '+g['Saat'].astype(str).str[:5]
         data_table(g, [('Talep_ID','ID'),('Tarih_Saat','Tarih'),('Daire_ID','Daire'),('Sakin','Sakin'),('Kategori','Kategori'),('Baslik','Başlık'),('Oncelik','Öncelik'),('Atanan','Atanan'),('Durum','Durum')], status_cols=['Durum'], priority_cols=['Oncelik'], avatar_cols=['Atanan'], id_cols=['Talep_ID'])
+        st.write('')
+        with st.expander('Seçili talebi düzenle / sil', expanded=False):
+            ids = g['Talep_ID'].astype(str).tolist() if 'Talep_ID' in g.columns else []
+            secili = st.selectbox('Talep seç', ids, key='talep_sec')
+            if secili:
+                _detail(secili, df, pl)
     elif mode.startswith('➕'):
         st.markdown('<div class="form-card">', unsafe_allow_html=True); card('Yeni Talep', 'Sakin, personel veya yönetim adına talep oluşturun')
         with st.form('new_talep_pro'):
@@ -76,3 +82,37 @@ def render(secilen_tarih: date):
     else:
         if df.empty: st.info('SLA analizi için kayıt yok.'); return
         st.bar_chart(df['Oncelik'].value_counts() if 'Oncelik' in df.columns else pd.Series(dtype=int))
+
+
+def _detail(secili_id: str, df: pd.DataFrame, pl: list[str]):
+    row = df[df['Talep_ID'].astype(str) == secili_id].iloc[0]
+    c1, c2, c3 = st.columns(3)
+    c1.metric('Daire', row.get('Daire_ID', '-'))
+    c2.metric('Öncelik', row.get('Oncelik', '-'))
+    c3.metric('Durum', row.get('Durum', '-'))
+    with st.form(f'edit_talep_{secili_id}'):
+        c1, c2 = st.columns(2)
+        durum = c1.selectbox('Durum', DURUMLAR,
+                             index=DURUMLAR.index(row.get('Durum', 'Açık')) if row.get('Durum', 'Açık') in DURUMLAR else 0)
+        atanan = c2.selectbox('Atanan', pl,
+                              index=pl.index(row.get('Atanan')) if row.get('Atanan') in pl else 0)
+        c3, c4, c5 = st.columns(3)
+        sure = c3.number_input('Süre (saat)', value=float(row.get('Sure_Saat') or 0), min_value=0.0, step=.5)
+        malz = c4.number_input('Malzeme (₺)', value=float(row.get('Malzeme_Maliyet') or 0), min_value=0.0, step=10.0)
+        isc = c5.number_input('İşçilik (₺)', value=float(row.get('Iscilik_Maliyet') or 0), min_value=0.0, step=10.0)
+        cozum_notu = st.text_area('Çözüm Notu', value=str(row.get('Cozum_Notu', '')))
+        col_s, col_d = st.columns(2)
+        if col_s.form_submit_button('💾 Güncelle', type='primary'):
+            mask = df['Talep_ID'].astype(str) == secili_id
+            df.loc[mask, ['Durum', 'Atanan', 'Sure_Saat', 'Malzeme_Maliyet', 'Iscilik_Maliyet', 'Cozum_Notu']] = [durum, atanan, sure, malz, isc, cozum_notu]
+            if durum == 'Tamamlandı':
+                df.loc[mask, 'Cozum_Tarihi'] = str(date.today())
+            save_data(df, 'talep')
+            log_ekle('talep', secili_id, atanan, 'Güncellendi', f'Durum: {durum}')
+            st.success('Talep güncellendi.')
+            st.rerun()
+        if col_d.form_submit_button('🗑️ Sil'):
+            df2 = df[df['Talep_ID'].astype(str) != secili_id]
+            save_data(df2, 'talep')
+            st.warning('Talep silindi.')
+            st.rerun()

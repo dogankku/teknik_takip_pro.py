@@ -41,6 +41,13 @@ def _list(df):
         if g.empty: st.markdown('<div class="empty">Ekipman kaydı bulunamadı.</div>', unsafe_allow_html=True)
     else:
         data_table(g, [('Barkod_ID','Barkod'),('Ekipman_Adi','Ekipman'),('Kategori','Kategori'),('Lokasyon','Lokasyon'),('Marka_Model','Marka/Model'),('Seri_No','Seri No'),('Sonraki_Bakim','Sonraki Bakım'),('Durum','Durum')], status_cols=['Durum'], id_cols=['Barkod_ID'])
+    st.write('')
+    with st.expander('Seçili ekipmanı düzenle / sil', expanded=False):
+        ids = g['Barkod_ID'].astype(str).tolist() if 'Barkod_ID' in g.columns else []
+        sec = st.selectbox('Ekipman seç', ids, key='ekp_sec',
+                           format_func=lambda x: f"{g[g['Barkod_ID'].astype(str)==x]['Ekipman_Adi'].values[0]} ({x})" if x in g['Barkod_ID'].astype(str).values else x)
+        if sec:
+            _edit(sec, df)
 
 def _new(df):
     st.markdown('<div class="form-card">', unsafe_allow_html=True)
@@ -64,6 +71,54 @@ def _new(df):
             df = pd.concat([df, pd.DataFrame([row])], ignore_index=True); save_data(df,'ekipman')
             st.success(f'Ekipman kaydedildi: {row["Barkod_ID"]}'); st.rerun()
     st.markdown('</div>', unsafe_allow_html=True)
+
+def _edit(sec: str, df: pd.DataFrame):
+    row = df[df['Barkod_ID'].astype(str) == sec].iloc[0]
+    with st.form(f'edit_ekp_{sec}'):
+        c1, c2, c3 = st.columns(3)
+        ad = c1.text_input('Ekipman Adı', value=str(row.get('Ekipman_Adi', '')))
+        kat = c2.selectbox('Kategori', EKIPMAN_KATEGORI,
+                           index=EKIPMAN_KATEGORI.index(row.get('Kategori')) if row.get('Kategori') in EKIPMAN_KATEGORI else 0)
+        durumlar = ['Aktif', 'Bakımda', 'Arızalı', 'Pasif', 'Hurda']
+        durum = c3.selectbox('Durum', durumlar,
+                             index=durumlar.index(row.get('Durum')) if row.get('Durum') in durumlar else 0)
+        c4, c5, c6 = st.columns(3)
+        lok = c4.text_input('Lokasyon', value=str(row.get('Lokasyon', '')))
+        marka = c5.text_input('Marka / Model', value=str(row.get('Marka_Model', '')))
+        seri = c6.text_input('Seri No', value=str(row.get('Seri_No', '')))
+        c7, c8 = st.columns(2)
+        try:
+            satin_val = pd.to_datetime(row.get('Satin_Alma')).date()
+        except Exception:
+            satin_val = date.today()
+        try:
+            sonraki_val = pd.to_datetime(row.get('Sonraki_Bakim')).date()
+        except Exception:
+            sonraki_val = date.today()
+        satin = c7.date_input('Satın Alma', value=satin_val)
+        sonraki = c8.date_input('Sonraki Bakım', value=sonraki_val)
+        notlar = st.text_area('Notlar', value=str(row.get('Notlar', '')))
+        col_s, col_d = st.columns(2)
+        if col_s.form_submit_button('💾 Güncelle', type='primary'):
+            mask = df['Barkod_ID'].astype(str) == sec
+            df.loc[mask, 'Ekipman_Adi'] = ad
+            df.loc[mask, 'Kategori'] = kat
+            df.loc[mask, 'Durum'] = durum
+            df.loc[mask, 'Lokasyon'] = lok
+            df.loc[mask, 'Marka_Model'] = marka
+            df.loc[mask, 'Seri_No'] = seri
+            df.loc[mask, 'Satin_Alma'] = str(satin)
+            df.loc[mask, 'Sonraki_Bakim'] = str(sonraki)
+            df.loc[mask, 'Notlar'] = notlar
+            save_data(df, 'ekipman')
+            st.success('Ekipman güncellendi.')
+            st.rerun()
+        if col_d.form_submit_button('🗑️ Sil'):
+            df2 = df[df['Barkod_ID'].astype(str) != sec]
+            save_data(df2, 'ekipman')
+            st.warning('Ekipman silindi.')
+            st.rerun()
+
 
 def _labels(df):
     st.markdown('<div class="form-card">', unsafe_allow_html=True)
