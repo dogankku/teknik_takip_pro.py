@@ -3,7 +3,7 @@ import streamlit as st
 import pandas as pd
 from datetime import date
 from db import load_data
-from auth import add_user, update_user, delete_user, current_user, hash_password
+from auth import add_user, update_user, delete_user, current_user, sifre_kontrol
 from constants import ROLLER
 from aktivite_helper import log_ekle
 
@@ -48,7 +48,7 @@ def render(secilen_tarih: date):
         with st.form("add_u"):
             c1, c2 = st.columns(2)
             ka = c1.text_input("Kullanıcı Adı *")
-            sf = c2.text_input("Şifre *", type="password")
+            sf = c2.text_input("Geçici Şifre *", type="password", help="En az 8 karakter, harf ve rakam. Kullanıcı ilk girişte değiştirecek.")
             c3, c4 = st.columns(2)
             ad = c3.text_input("Ad Soyad *")
             rol = c4.selectbox("Rol", ROLLER)
@@ -120,13 +120,13 @@ def render(secilen_tarih: date):
                             st.error("Şifre boş olamaz.")
                         elif yeni_sf != yeni_sf2:
                             st.error("Şifreler eşleşmiyor.")
-                        elif len(yeni_sf) < 6:
-                            st.error("En az 6 karakter olmalı.")
+                        elif sifre_kontrol(yeni_sf):
+                            st.error(sifre_kontrol(yeni_sf))
                         else:
                             update_user(sec, sifre=yeni_sf)
                             log_ekle("kullanici", sec, u.get("Ad_Soyad", "Sistem"),
                                      "Şifre Sıfırlandı", "")
-                            st.success(f"{sec} şifresi güncellendi.")
+                            st.success(f"{sec} şifresi güncellendi. Kullanıcı ilk girişte yeni şifre belirleyecek.")
 
                 st.markdown("---")
                 st.markdown("**🗑️ Kullanıcı Sil**")

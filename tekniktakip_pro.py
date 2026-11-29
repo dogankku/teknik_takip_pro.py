@@ -9,7 +9,7 @@ st.set_page_config(page_title="Teknik Operasyon Sistemi", layout="wide", page_ic
 
 from style import inject_css, sidebar_brand, sidebar_user_card, sidebar_status, nav_section, nav_item_active, top_header
 from db import gs_connected, load_data
-from auth import current_user, current_role, has_access, is_logged_in, logout
+from auth import current_user, current_role, has_access, is_logged_in, logout, sifre_degisimi_gerekli
 
 inject_css()
 
@@ -50,6 +50,10 @@ ziyaretci = _load("ziyaretci")
 
 if not is_logged_in():
     login.render()
+    st.stop()
+
+if sifre_degisimi_gerekli():
+    login.render_sifre_degistir()
     st.stop()
 
 u = current_user() or {}

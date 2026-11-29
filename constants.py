@@ -45,7 +45,7 @@ COLS = {
     "vardiya":    ["Tarih", "Vardiya", "Teslim_Eden", "Teslim_Alan", "Notlar"],
     "personel":   ["Isim", "Gorev", "Telefon", "Email", "Adres", "Dogum_Tarihi", "Sertifikalar", "Aktif"],
     "ekipman":    ["Barkod_ID", "Ekipman_Adi", "Kategori", "Lokasyon", "Marka_Model", "Seri_No", "Satin_Alma", "Sonraki_Bakim", "Durum", "Notlar"],
-    "kullanici":  ["Kullanici_Adi", "Sifre_Hash", "Ad_Soyad", "Rol", "Daire_ID", "Telefon", "Email", "Aktif", "Olusturma", "Ekstra_Modul", "Kapali_Modul"],
+    "kullanici":  ["Kullanici_Adi", "Sifre_Hash", "Ad_Soyad", "Rol", "Daire_ID", "Telefon", "Email", "Aktif", "Olusturma", "Ekstra_Modul", "Kapali_Modul", "Sifre_Degistir"],
     "daire":      ["Daire_ID", "Blok", "Kat", "Daire_No", "M2", "Oda_Tipi", "Durum", "Notlar"],
     "sakin":      ["Sakin_ID", "Daire_ID", "Ad_Soyad", "Tip", "Telefon", "Email", "Giris_Tarihi", "Cikis_Tarihi", "Aktif"],
     "talep":      ["Talep_ID", "Tarih", "Saat", "Daire_ID", "Sakin", "Kategori", "Baslik", "Aciklama", "Oncelik", "Durum", "Atanan", "SLA_Saat", "Cozum_Tarihi", "Cozum_Notu", "Lokasyon_ID", "Sure_Saat", "Malzeme_Maliyet", "Iscilik_Maliyet"],
