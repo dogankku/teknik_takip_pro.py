@@ -5,6 +5,7 @@ from datetime import date, datetime
 from db import load_data, save_data
 from barkod import yeni_id
 from media import upload_widget, render_photo_grid
+from auth import current_user
 
 
 def render(secilen_tarih: date):
@@ -154,7 +155,7 @@ def _daire_detay(daire_id: str, df: pd.DataFrame):
 
         st.markdown("---")
         st.markdown("**📎 Belgeler & Fotoğraflar**")
-        upload_widget("daire", daire_id, "Sistem", label="📎 Belge / Fotoğraf ekle")
+        upload_widget("daire", daire_id, (current_user() or {}).get("Ad_Soyad", "Sistem"), label="📎 Belge / Fotoğraf ekle")
         render_photo_grid("daire", daire_id, cols_per_row=2)
 
 
@@ -224,7 +225,7 @@ def _sakin_modul():
             )
             # Belge yükleme
             st.markdown("**📎 Belgeler**")
-            upload_widget("sakin", sid, "Sistem", label="📎 Sözleşme / Belge ekle")
+            upload_widget("sakin", sid, (current_user() or {}).get("Ad_Soyad", "Sistem"), label="📎 Sözleşme / Belge ekle")
             render_photo_grid("sakin", sid, cols_per_row=2)
 
         with col_b:
