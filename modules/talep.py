@@ -6,6 +6,7 @@ from db import load_data, save_data
 from constants import TALEP_KATEGORI, ONCELIK_SLA
 from barkod import yeni_id
 from style import section_header, data_table, kpi_card, card
+from auth import current_role, current_user
 try:
     from aktivite_helper import log_ekle
 except Exception:
@@ -13,7 +14,14 @@ except Exception:
 
 DURUMLAR = ['Açık','Atandı','Devam','Tamamlandı','İptal']
 
+def _sla_key(oncelik: str) -> str:
+    """constants.ONCELIK_SLA anahtarları ASCII (Yuksek, Dusuk)."""
+    return oncelik.replace('ü','u').replace('ş','s')
+
 def render(secilen_tarih: date):
+    if current_role() == 'Sakin':
+        _sakin_view(secilen_tarih)
+        return
     section_header('Talepler', f'{secilen_tarih.strftime("%d.%m.%Y")} — sakin ve operasyon talepleri', pill='MÜLK YÖNETİMİ')
     df = load_data('talep')
     df_p = load_data('personel')
@@ -55,7 +63,7 @@ def render(secilen_tarih: date):
             if st.form_submit_button('➕ Talep Kaydet', type='primary', use_container_width=True):
                 if not baslik.strip() or not aciklama.strip(): st.error('Başlık ve açıklama zorunlu.'); return
                 tid = yeni_id('TLP')
-                row = {'Talep_ID':tid,'Tarih':str(secilen_tarih),'Saat':datetime.now().strftime('%H:%M'),'Daire_ID':daire,'Sakin':sakin,'Kategori':kat,'Baslik':baslik,'Aciklama':aciklama,'Oncelik':oncelik,'Durum':durum,'Atanan':atanan,'SLA_Saat':ONCELIK_SLA.get(oncelik,72),'Cozum_Tarihi':'','Cozum_Notu':'','Lokasyon_ID':'','Sure_Saat':0,'Malzeme_Maliyet':0,'Iscilik_Maliyet':0}
+                row = {'Talep_ID':tid,'Tarih':str(secilen_tarih),'Saat':datetime.now().strftime('%H:%M'),'Daire_ID':daire,'Sakin':sakin,'Kategori':kat,'Baslik':baslik,'Aciklama':aciklama,'Oncelik':oncelik,'Durum':durum,'Atanan':atanan,'SLA_Saat':ONCELIK_SLA.get(_sla_key(oncelik),72),'Cozum_Tarihi':'','Cozum_Notu':'','Lokasyon_ID':'','Sure_Saat':0,'Malzeme_Maliyet':0,'Iscilik_Maliyet':0}
                 df = pd.concat([df,pd.DataFrame([row])], ignore_index=True); save_data(df,'talep'); log_ekle('talep',tid,atanan,'Oluşturuldu',baslik)
                 # ── Bildirim ──
                 try:
@@ -76,3 +84,55 @@ def render(secilen_tarih: date):
     else:
         if df.empty: st.info('SLA analizi için kayıt yok.'); return
         st.bar_chart(df['Oncelik'].value_counts() if 'Oncelik' in df.columns else pd.Series(dtype=int))
+
+
+def _bos(v) -> bool:
+    return v is None or str(v).strip().lower() in ('', 'nan', 'none')
+
+
+def _sakin_view(secilen_tarih: date):
+    """Sakin yalnızca kendi dairesine ait talepleri görür ve kendi adına talep açar."""
+    section_header('Talep & Şikayet', 'Dairenize ait talepler', pill='HİZMETLER')
+    u = current_user() or {}
+    daire_id = '' if _bos(u.get('Daire_ID')) else str(u.get('Daire_ID')).strip()
+    ad = str(u.get('Ad_Soyad') or u.get('Kullanici_Adi') or '').strip()
+    if not daire_id:
+        st.warning('Hesabınıza bir daire tanımlanmamış. Talep açabilmek için lütfen site yönetimiyle iletişime geçin.')
+        return
+
+    df = load_data('talep')
+    if not df.empty and 'Daire_ID' in df.columns:
+        benim = df[df['Daire_ID'].astype(str).str.strip() == daire_id].copy()
+    else:
+        benim = pd.DataFrame(columns=df.columns)
+
+    mode = st.radio('Görünüm', ['📨 Taleplerim', '➕ Yeni Talep'], horizontal=True, label_visibility='collapsed')
+    st.divider()
+    if mode.startswith('📨'):
+        c1, c2 = st.columns(2)
+        acik = int(benim['Durum'].isin(['Açık', 'Atandı', 'Devam']).sum()) if 'Durum' in benim.columns else 0
+        with c1: kpi_card('Açık talebim', acik, '🔥')
+        with c2: kpi_card('Toplam', len(benim), '📨')
+        if benim.empty:
+            st.info('Henüz talebiniz yok.')
+            return
+        if {'Tarih', 'Saat'}.issubset(benim.columns):
+            benim['Tarih_Saat'] = benim['Tarih'].astype(str) + ' ' + benim['Saat'].astype(str).str[:5]
+            benim = benim.sort_values('Tarih_Saat', ascending=False)
+        data_table(benim, [('Talep_ID', 'ID'), ('Tarih_Saat', 'Tarih'), ('Kategori', 'Kategori'), ('Baslik', 'Başlık'), ('Durum', 'Durum'), ('Cozum_Notu', 'Çözüm Notu')], status_cols=['Durum'], id_cols=['Talep_ID'])
+    else:
+        with st.form('new_talep_sakin'):
+            st.caption(f'Daire: **{daire_id}** · Bildiren: **{ad}**')
+            kat = st.selectbox('Kategori', TALEP_KATEGORI)
+            baslik = st.text_input('Başlık *')
+            aciklama = st.text_area('Açıklama *')
+            oncelik = st.selectbox('Öncelik', ['Normal', 'Yüksek', 'Düşük'])
+            if st.form_submit_button('➕ Talep Gönder', type='primary', use_container_width=True):
+                if not baslik.strip() or not aciklama.strip():
+                    st.error('Başlık ve açıklama zorunlu.'); return
+                tid = yeni_id('TLP')
+                row = {'Talep_ID': tid, 'Tarih': str(date.today()), 'Saat': datetime.now().strftime('%H:%M'), 'Daire_ID': daire_id, 'Sakin': ad, 'Kategori': kat, 'Baslik': baslik.strip(), 'Aciklama': aciklama.strip(), 'Oncelik': oncelik, 'Durum': 'Açık', 'Atanan': '', 'SLA_Saat': ONCELIK_SLA.get(_sla_key(oncelik), 72), 'Cozum_Tarihi': '', 'Cozum_Notu': '', 'Lokasyon_ID': '', 'Sure_Saat': 0, 'Malzeme_Maliyet': 0, 'Iscilik_Maliyet': 0}
+                df = pd.concat([df, pd.DataFrame([row])], ignore_index=True)
+                save_data(df, 'talep')
+                log_ekle('talep', tid, ad, 'Oluşturuldu', baslik.strip())
+                st.success(f'Talebiniz alındı: {tid}'); st.rerun()

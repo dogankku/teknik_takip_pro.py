@@ -87,7 +87,7 @@ def _detail(secili_id: str, df: pd.DataFrame, pl: list[str]):
             if durum in ['Tamamlandı','İptal']: df.loc[mask,'Kapanis_Tarihi'] = str(date.today())
             save_data(df, 'ariza'); log_ekle('ariza', secili_id, (current_user() or {}).get('Ad_Soyad','Sistem'), 'Güncellendi', f'Durum: {durum}')
             st.success('Arıza güncellendi.'); st.rerun()
-    upload_widget('ariza', secili_id); render_photo_grid('ariza', secili_id); render_yorumlar('ariza', secili_id)
+    upload_widget('ariza', secili_id, (current_user() or {}).get('Ad_Soyad','Sistem')); render_photo_grid('ariza', secili_id); render_yorumlar('ariza', secili_id)
 
 def _new(df: pd.DataFrame, pl: list[str], lok_opts: list[str], secilen_tarih: date):
     st.markdown('<div class="form-card">', unsafe_allow_html=True)
